@@ -206,6 +206,13 @@ select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius
 .chip{display:inline-flex;align-items:center;gap:6px;margin:0;min-height:34px;padding:0 10px 0 8px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:400;cursor:pointer;white-space:nowrap}
 .chip input{width:16px;height:16px;margin:0;accent-color:#9b1b23}
 .chip:has(input:checked){border-color:#c98d90;background:var(--cream)}
+.tagq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid #d9c3b6;border-radius:999px;background:transparent;color:var(--ink);font:400 13px/1 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tag[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.g-row .tags{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:4px;margin-top:6px}
+.g-row .tags .tag{min-height:24px;padding:0 8px;font-size:12px;background:var(--cream)}
+.a-find{display:flex;flex-direction:column;gap:6px;margin:14px 0 6px}
+.a-find input{margin:0}
 .a-tpl{margin-top:28px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .a-tpl summary{cursor:pointer;font-weight:500;min-height:28px}
 .a-tpl p{margin-top:8px;font-size:14px;color:var(--mute)}
@@ -322,6 +329,8 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
       <h2 class="serif" id="aFormT">Thêm khách</h2>
       <label for="aName">Tên khách, như sẽ hiện trên thiệp</label><input id="aName" required maxlength="80" placeholder="Ví dụ: Cô chú Nguyễn Văn Hùng">
       <label for="aZalo">Số điện thoại Zalo</label><input id="aZalo" inputmode="tel" maxlength="20" placeholder="Ví dụ: 0912 345 678">
+      <label for="aTags">Tag, cách nhau bằng dấu phẩy</label><input id="aTags" maxlength="200" placeholder="Ví dụ: họ hàng nội, đồng nghiệp, Tokyo">
+      <div class="tagq" id="aTagPick" aria-label="Tag đã dùng, bấm để thêm"></div>
       <fieldset><legend>Mời dự</legend>
         <label class="ck"><input type="checkbox" name="ev" value="a">Lễ ăn hỏi</label>
         <label class="ck"><input type="checkbox" name="ev" value="d" checked>Vows và tiệc Daewoo</label>
@@ -333,6 +342,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
     </form>
     <div class="a-list">
       <div class="tabs" id="aTabs" role="tablist"></div>
+      <div class="a-find"><label for="aQ">Tìm theo tên, số Zalo, tag hoặc lời nhắn</label><input id="aQ" type="search" placeholder="Gõ để tìm…"><div class="tagq" id="aTagF" aria-label="Lọc theo tag"></div></div>
       <div class="t-out" id="aOut"></div>
       <div class="t-act"><button type="button" class="ghost" id="aCopyAll">Chép danh sách và link</button></div>
     </div>
@@ -467,42 +477,54 @@ const ro=new ResizeObserver(()=>stage.style.setProperty("--fall",stage.clientHei
 /* admin (#quan-ly): guest lists per event, stored in a Google Sheet through the Apps Script web app */
 const EVN=[["","Tất cả"],["a","Ăn hỏi"],["d","Daewoo"],["n","Nam Định"],["x","Xe về Nam Định"]];
 const FL={a:"Ăn hỏi",d:"Daewoo",n:"Nam Định",x:"Xe",b:"Thân mật"};
-let GU=[],tab="",editId=null,armed=null,adminReady=false,poll=0,KEY="";
+let GU=[],tab="",editId=null,armed=null,adminReady=false,poll=0,KEY="",TQ="",TF="";
+const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase();
+const tagsOf=s=>{const out=[],seen=new Set();String(s||"").split(/[,;\n]/).forEach(t=>{t=t.replace(/\s+/g," ").trim().slice(0,30);const k=fold(t);if(t&&!seen.has(k)&&out.length<10){seen.add(k);out.push(t)}});return out};
+const allTags=()=>{const m=new Map();GU.forEach(g=>g.tags.forEach(t=>{const k=fold(t);if(!m.has(k))m.set(k,[t,0]);m.get(k)[1]++}));return[...m.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"vi"))};
+const shown=()=>{const q=fold(TQ).trim(),words=q?q.split(/\s+/):[];return GU.filter(g=>(!tab||g.f.includes(tab))&&(!TF||g.tags.some(t=>fold(t)===TF))&&(!words.length||words.every(w=>fold([g.name,g.zalo,g.tags.join(" "),g.note].join(" ")).includes(w)))).sort((a,b)=>a.created-b.created)};
 try{KEY=localStorage.getItem("adminKey")||""}catch(e){}
 const api=async body=>{if(!API_URL)throw new Error("noapi");const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||"fail");return j};
 const aMsg=t=>{$("aState").textContent=t};
 const BASE=()=>location.href.split("#")[0];
 const linkOf=g=>BASE()+"#moi-"+enc(g.f+"|"+g.name+"|"+g.id);
-const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"dn").replace(/[^adnxb]/g,"")||"dn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0});
+const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"dn").replace(/[^adnxb]/g,"")||"dn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
-const copyTxt=t=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false);
+const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
+const copyTxt=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t)):Promise.resolve(copyOld(t)));
 const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
   catch(e){if(e.message==="key"){$("aLock").hidden=false;$("aBody").hidden=true;aMsg(KEY?"Mã quản lý không đúng.":"")}else aMsg(e.message==="noapi"?"Chưa có link Apps Script trong API_URL.":"Không tải được danh sách. Kiểm tra mạng rồi bấm Tải lại.")}};
-const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:g});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
+const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:{...g,tags:Array.isArray(g.tags)?g.tags.join(", "):g.tags||""}});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
 const drawAdmin=()=>{
   $("aTabs").innerHTML=EVN.map(([k,l])=>{const L2=GU.filter(g=>!k||g.f.includes(k)),s=L2.filter(g=>g.sentAt).length,y=L2.filter(g=>g.rsvp==="yes"),pp=y.reduce((a,g)=>a+(g.people||1),0);return`<button type="button" role="tab" data-k="${k}" aria-selected="${tab===k}">${esc(l)}<small>${L2.length} khách · ${s} đã gửi · ${y.length} sẽ đến (${pp} người)</small></button>`}).join("");
-  const rows=GU.filter(g=>!tab||g.f.includes(tab)).sort((a,b)=>a.created-b.created);
-  $("aOut").innerHTML=rows.length?`<table class="stack"><thead><tr><th>Khách</th><th>Mời dự</th><th>Đã gửi</th><th>Trả lời</th><th></th></tr></thead><tbody>${rows.map(g=>`<tr class="g-row"><td data-l="Khách"><span class="nm2">${esc(g.name)}</span><span class="sub">${g.zalo?"Zalo "+esc(g.zalo):"Chưa có số Zalo"}</span></td>
+  const AT=allTags();if(TF&&!AT.some(([t])=>fold(t)===TF))TF="";
+  $("aTagF").innerHTML=AT.length?`<button type="button" class="tag" data-tf="" aria-pressed="${!TF}">Mọi tag</button>`+AT.map(([t,n])=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" aria-pressed="${TF===fold(t)}">${esc(t)} · ${n}</button>`).join(""):"";
+  $("aTagPick").innerHTML=AT.filter(([t])=>!tagsOf($("aTags").value).some(x=>fold(x)===fold(t))).slice(0,20).map(([t])=>`<button type="button" class="tag" data-tp="${esc(t)}">+ ${esc(t)}</button>`).join("");
+  const rows=shown();
+  $("aOut").innerHTML=rows.length?`<table class="stack"><thead><tr><th>Khách</th><th>Mời dự</th><th>Đã gửi</th><th>Trả lời</th><th></th></tr></thead><tbody>${rows.map(g=>`<tr class="g-row"><td data-l="Khách"><span class="nm2">${esc(g.name)}</span><span class="sub">${g.zalo?"Zalo "+esc(g.zalo):"Chưa có số Zalo"}</span>${g.tags.length?`<span class="tags">${g.tags.map(t=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" title="Lọc theo tag này">${esc(t)}</button>`).join("")}</span>`:""}</td>
     <td data-l="Mời dự"><div class="evs">${"adnxb".split("").map(c=>`<label class="chip"><input type="checkbox" data-tg="${esc(g.id)}" value="${c}"${g.f.includes(c)?" checked":""}>${FL[c]}</label>`).join("")}</div></td>
     <td data-l="Đã gửi"><label class="chip"><input type="checkbox" data-sent="${esc(g.id)}"${g.sentAt?" checked":""}>${g.sentAt?"Đã gửi "+esc(fmtT(g.sentAt)):"Chưa gửi"}</label></td>
     <td data-l="Trả lời"><select data-rsvp="${esc(g.id)}" aria-label="Trả lời của ${esc(g.name)}"><option value=""${g.rsvp?"":" selected"}>Chưa trả lời</option><option value="yes"${g.rsvp==="yes"?" selected":""}>Sẽ đến</option><option value="no"${g.rsvp==="no"?" selected":""}>Không đến</option></select>${g.rsvp==="yes"&&g.people?`<span class="sub">${g.people} người</span>`:""}${g.note?`<span class="sub">“${esc(g.note)}”</span>`:""}${g.rsvpAt?`<span class="sub">Khách trả lời ${esc(fmtT(g.rsvpAt))}</span>`:""}</td>
     <td><div class="acts"><button type="button" data-link="${esc(g.id)}">Chép link</button><button type="button" data-edit="${esc(g.id)}">Sửa</button><button type="button" class="del2" data-del="${esc(g.id)}">${armed===g.id?"Bấm lần nữa để xoá":"Xoá"}</button></div></td></tr>`).join("")}</tbody></table>`
-    :`<p class="a-msg">${GU.length?"Chưa có khách nào trong mục này.":"Chưa có khách nào. Thêm khách đầu tiên ở khung phía trên."}</p>`};
-const resetForm=()=>{editId=null;$("aForm").reset();$("aFormT").textContent="Thêm khách";$("aSave").textContent="Thêm khách";$("aCancel").hidden=true;
+    :`<p class="a-msg">${!GU.length?"Chưa có khách nào. Thêm khách đầu tiên ở khung phía trên.":TQ||TF?"Không tìm thấy khách nào khớp.":"Chưa có khách nào trong mục này."}</p>`};
+const resetForm=()=>{editId=null;$("aForm").reset();$("aTags").dispatchEvent(new Event("input"));$("aFormT").textContent="Thêm khách";$("aSave").textContent="Thêm khách";$("aCancel").hidden=true;
   if(tab)document.querySelectorAll('#aForm input[name=ev]').forEach(c=>{c.checked=c.value===tab})};
 const saveGuest=async e=>{e.preventDefault();const name=$("aName").value.trim();if(!name){$("aName").focus();return}
   let f=[...document.querySelectorAll('#aForm input[name=ev]:checked')].map(c=>c.value).join("")||"dn";if($("aFr").checked)f+="b";
   const old=editId?GU.find(g=>g.id===editId):null;$("aSave").disabled=true;
-  await save({...(old||{}),id:editId||"",name,zalo:$("aZalo").value.trim(),f},editId?"Đã lưu.":"Đã thêm "+name+".");
+  await save({...(old||{}),id:editId||"",name,zalo:$("aZalo").value.trim(),f,tags:tagsOf($("aTags").value).join(", ")},editId?"Đã lưu.":"Đã thêm "+name+".");
   $("aSave").disabled=false;resetForm();$("aName").focus()};
 const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
   $("aLock").addEventListener("submit",e=>{e.preventDefault();KEY=$("aKey").value.trim();try{localStorage.setItem("adminKey",KEY)}catch(x){}load()});
   $("aReload").addEventListener("click",()=>load());
   $("aForm").addEventListener("submit",saveGuest);$("aCancel").addEventListener("click",resetForm);
+  $("aQ").addEventListener("input",()=>{TQ=$("aQ").value;drawAdmin()});
+  document.querySelector(".a-list").addEventListener("click",e=>{const b=e.target.closest("[data-tf]");if(!b)return;const v=b.dataset.tf;TF=TF===v?"":v;drawAdmin()});
+  $("aTagPick").addEventListener("click",e=>{const b=e.target.closest("[data-tp]");if(!b)return;const cur=tagsOf($("aTags").value);cur.push(b.dataset.tp);$("aTags").value=tagsOf(cur.join(",")).join(", ");drawAdmin();$("aTags").focus()});
+  $("aTags").addEventListener("input",()=>{const AT=allTags();$("aTagPick").innerHTML=AT.filter(([t])=>!tagsOf($("aTags").value).some(x=>fold(x)===fold(t))).slice(0,20).map(([t])=>`<button type="button" class="tag" data-tp="${esc(t)}">+ ${esc(t)}</button>`).join("")});
   $("aTabs").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;tab=b.dataset.k;if(!editId)resetForm();drawAdmin()});
   $("aOut").addEventListener("click",e=>{const el=e.target.closest("[data-link],[data-edit],[data-del]");if(!el)return;const id=el.dataset.link||el.dataset.edit||el.dataset.del,g=GU.find(x=>x.id===id);if(!g)return;
-    if(el.dataset.link){copyTxt(linkOf(g)).then(ok=>aMsg(ok?"Đã chép link thiệp của "+g.name+".":"Trình duyệt không cho chép."));return}
-    if(el.dataset.edit){editId=id;$("aName").value=g.name;$("aZalo").value=g.zalo;document.querySelectorAll('#aForm input[name=ev]').forEach(c=>{c.checked=g.f.includes(c.value)});$("aFr").checked=g.f.includes("b");
+    if(el.dataset.link){const L=linkOf(g);copyTxt(L).then(ok=>{if(ok){aMsg("Đã chép link thiệp của "+g.name+".");const t0=el.textContent;el.textContent="Đã chép ✓";setTimeout(()=>{el.textContent=t0},1600)}else{aMsg("Trình duyệt không cho chép, bạn giữ vào link dưới đây để chép:");const i=document.createElement("input");i.readOnly=true;i.value=L;i.style.cssText="display:block;width:100%;margin-top:6px";$("aState").appendChild(i);$("aState").scrollIntoView({block:"center"});i.select()}});return}
+    if(el.dataset.edit){editId=id;$("aName").value=g.name;$("aZalo").value=g.zalo;$("aTags").value=g.tags.join(", ");document.querySelectorAll('#aForm input[name=ev]').forEach(c=>{c.checked=g.f.includes(c.value)});$("aFr").checked=g.f.includes("b");
       $("aFormT").textContent="Sửa khách";$("aSave").textContent="Lưu";$("aCancel").hidden=false;$("aName").focus();return}
     if(el.dataset.del){if(armed!==id){armed=id;drawAdmin();setTimeout(()=>{if(armed===id){armed=null;drawAdmin()}},4000);return}
       armed=null;GU=GU.filter(x=>x.id!==id);drawAdmin();api({action:"delete",key:KEY,id}).then(()=>aMsg("Đã xoá "+g.name+"."),()=>{aMsg("Chưa xoá được.");load(true)})}});
@@ -512,7 +534,7 @@ const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
     let f=[...document.querySelectorAll(`input[data-tg="${CSS.escape(id)}"]:checked`)].map(x=>x.value).join("");
     if(!f.replace("b","")){t.checked=true;aMsg("Mỗi khách cần được mời ít nhất một phần.");return}
     g.f=f;save(g,"Đã cập nhật phần mời của "+g.name+".")});
-  $("aCopyAll").addEventListener("click",()=>{const rows=GU.filter(g=>!tab||g.f.includes(tab)).sort((a,b)=>a.created-b.created);copyTxt(rows.map(g=>[g.name,g.zalo,[...g.f].map(c=>FL[c]).join(", "),g.sentAt?"Đã gửi":"Chưa gửi",g.rsvp==="yes"?"Sẽ đến ("+(g.people||1)+")":g.rsvp==="no"?"Không đến":"Chưa trả lời",linkOf(g)].join("\t")).join("\n")).then(ok=>aMsg(ok?"Đã chép "+rows.length+" dòng.":"Trình duyệt không cho chép."))});
+  $("aCopyAll").addEventListener("click",()=>{const rows=shown();copyTxt(rows.map(g=>[g.name,g.zalo,g.tags.join(", "),[...g.f].map(c=>FL[c]).join(", "),g.sentAt?"Đã gửi":"Chưa gửi",g.rsvp==="yes"?"Sẽ đến ("+(g.people||1)+")":g.rsvp==="no"?"Không đến":"Chưa trả lời",linkOf(g)].join("\t")).join("\n")).then(ok=>aMsg(ok?"Đã chép "+rows.length+" dòng.":"Trình duyệt không cho chép."))});
   resetForm();load();
   poll=setInterval(()=>{if(!document.hidden&&!$("tool").hidden&&!editId)load(true)},30000)};
 /* guest reply */
