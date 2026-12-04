@@ -66,9 +66,11 @@ h1,h2,h3,h4,p{margin:0}
 .fb{transform:rotateX(180deg);background:#efe0d4}
 .open .flap{transform:rotateX(178deg);z-index:0}
 .open .ins{transform:translateY(-50%);transition-delay:.75s}
-.out .eback,.out .pocket,.out .flap{transform:translateY(115%);opacity:0}
-.out .flap{transform:rotateX(178deg) translateY(-120%)}
-.out .ins{transform:none;z-index:4;transition-delay:0s}
+.out .eback,.out .pocket,.out .flap{transition:transform 1.3s cubic-bezier(.5,0,.2,1)}
+.out .eback{transform-origin:50% 50%;transform:translate(calc(var(--w)*-.36),calc(var(--w)*.07)) rotate(-9deg)}
+.out .pocket{transform-origin:50% calc(var(--w)*.2272);transform:translate(calc(var(--w)*-.36),calc(var(--w)*.07)) rotate(-9deg)}
+.out .flap{transform:translate(calc(var(--w)*-.36),calc(var(--w)*.07)) translateY(calc(var(--w)*.71)) rotate(-9deg) translateY(calc(var(--w)*-.71)) rotateX(0deg);z-index:3}
+.out .ins{transform:translateX(calc(var(--w)*.08)) rotate(1.5deg);z-index:4;transition-delay:0s}
 /* card */
 .card{position:absolute;inset:0;font-variant-numeric:lining-nums;background:#fffdf9;color:#2a1a18;box-shadow:0 1px 3px rgba(40,0,6,.3),0 24px 44px -18px rgba(20,0,4,.55);container-type:inline-size;overflow:hidden}
 .cd{position:absolute;inset:6% 7% 5%;display:flex;flex-direction:column;align-items:center;text-align:center}
