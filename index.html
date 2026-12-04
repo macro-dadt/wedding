@@ -170,6 +170,12 @@ h1,h2,h3,h4,p{margin:0}
 .r-msg{font-size:14px;color:var(--mute)}
 .r-done{margin-top:18px;font-size:26px;line-height:1.3;color:var(--red)}
 .r-change{margin-top:14px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 15px "Be Vietnam Pro",sans-serif;cursor:pointer}
+#rEv{margin-top:16px}
+.r-evq{font-weight:500}
+.r-evs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.r-ev{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:400;cursor:pointer}
+.r-ev input{flex:none;width:20px;height:20px;margin:0;accent-color:#9b1b23}
+.r-ev small{display:block;color:var(--mute);font-size:13px}
 @media(max-width:420px){.r-ans{grid-template-columns:1fr}}
 /* admin */
 .adm{min-height:100vh;background:var(--bg)}
@@ -302,6 +308,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
   <form id="rForm" autocomplete="off">
     <label for="rName" id="rLblName" data-t="rName"></label><input id="rName" maxlength="80">
     <div class="r-ans"><button type="button" class="ans" data-a="yes" data-t="rYes" aria-pressed="false"></button><button type="button" class="ans" data-a="no" data-t="rNo" aria-pressed="false"></button></div>
+    <div id="rEv" hidden><p class="r-evq" data-t="rEvQ"></p><div class="r-evs" id="rEvs"></div></div>
     <div id="rMore" hidden><label for="rPeople" data-t="rPeople"></label><input id="rPeople" type="number" min="1" max="20" value="1" inputmode="numeric"></div>
     <label for="rNote" data-t="rNote"></label><textarea id="rNote" rows="3" maxlength="300"></textarea>
     <div class="t-act"><button type="submit" id="rSend" data-t="rSend"></button><span id="rMsg" role="status" class="r-msg"></span></div>
@@ -374,17 +381,17 @@ const C={groom:"Thành Đạt",bride:"Thảo Phương",
 const STR={
  vi:{kick:"Một lời mời gửi từ Tokyo",inv:"Thiệp mời",formal:"Trân trọng kính mời",friend:"Thân mời",line:"Tới dự tiệc mừng lễ thành hôn cùng gia đình chúng tôi",venue:"Địa điểm:",guest:"Quý khách",everyone:"mọi người",open:"Mở thiệp",see:"Xem lịch trình",jan:"Tháng 01",tl:"Timeline",wd:["T2","T3","T4","T5","T6","T7","CN"],
   famB:"Nhà gái",famG:"Nhà trai",two:"Hai ngày vui ở Hà Nội và Nam Định",one:c=>"Ngày vui ở "+c,left:"Còn",units:["ngày","giờ","phút"],until:x=>"đến "+x.toLowerCase(),today:"Hôm nay là ngày vui!",after:"Cảm ơn quý khách đã chung vui cùng gia đình.",dir:"Chỉ đường",add:"Thêm vào lịch",
-  f1:"Sự hiện diện của quý vị",f2:"là niềm vinh hạnh cho gia đình chúng tôi!",f3:"Trân trọng kính mời!",f4:"cùng con gái Midori, từ Tokyo về Hà Nội và Nam Định",rTitle:"Xác nhận tham dự",rAsk:"Quý khách có thể đến chung vui cùng gia đình không?",rYes:"Sẽ đến",rNo:"Rất tiếc, không đến được",rPeople:"Số người đi (tính cả quý khách)",rNote:"Lời nhắn (không bắt buộc)",rSend:"Gửi xác nhận",rName:"Tên của quý khách",rThanksY:"Cảm ơn quý khách! Gia đình rất mong được gặp quý khách.",rThanksN:"Cảm ơn quý khách đã báo. Gia đình rất tiếc vì không được gặp.",rChange:"Đổi câu trả lời",rErr:"Chưa gửi được, quý khách thử lại sau ít phút.",rSending:"Đang gửi…",rPick:"Quý khách chọn Sẽ đến hoặc Không đến được nhé.",
+  f1:"Sự hiện diện của quý vị",f2:"là niềm vinh hạnh cho gia đình chúng tôi!",f3:"Trân trọng kính mời!",f4:"cùng con gái Midori, từ Tokyo về Hà Nội và Nam Định",rTitle:"Xác nhận tham dự",rAsk:"Quý khách có thể đến chung vui cùng gia đình không?",rYes:"Sẽ đến",rNo:"Rất tiếc, không đến được",rPeople:"Số người đi (tính cả quý khách)",rNote:"Lời nhắn (không bắt buộc)",rSend:"Gửi xác nhận",rName:"Tên của quý khách",rThanksY:"Cảm ơn quý khách! Gia đình rất mong được gặp quý khách.",rThanksN:"Cảm ơn quý khách đã báo. Gia đình rất tiếc vì không được gặp.",rChange:"Đổi câu trả lời",rErr:"Chưa gửi được, quý khách thử lại sau ít phút.",rSending:"Đang gửi…",rPick:"Quý khách chọn Sẽ đến hoặc Không đến được nhé.",rEvQ:"Quý khách sẽ dự những phần nào?",rPickEv:"Quý khách chọn ít nhất một phần, hoặc chọn Không đến được nhé.",evA:["Lễ ăn hỏi","14:00, 01/01, nhà gái"],evD:["Lễ thề nguyện và tiệc cưới","15:00, 01/01, Daewoo Hà Nội"],evX:["Xe về Nam Định","Sau tiệc, 01/01"],evN:["Tiệc cưới tại Nam Định","09:30, 02/01, nhà trai"],
   bodyF:(g,b,w)=>`tới dự tiệc mừng lễ thành hôn của ${b} và ${g}. Từ Tokyo, gia đình nhỏ của chúng tôi trở về để cùng hai họ đón ngày vui này. Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình chúng tôi.`,
   bodyB:(g,b,w)=>`đến chung vui ngày cưới của ${b} và ${g}. Từ Tokyo, chúng mình đưa cả bé Midori về nhà làm đám cưới, và ngày vui sẽ trọn vẹn hơn khi có ${w} ở đó.`},
  en:{kick:"An invitation from Tokyo",inv:"Invitation",formal:"You are cordially invited",friend:"You're invited",line:"to celebrate our wedding together with our families",venue:"Venue:",guest:"Dear guest",everyone:"you",open:"Open the invitation",see:"See the schedule",jan:"January",tl:"Timeline",wd:["Mo","Tu","We","Th","Fr","Sa","Su"],
   famB:"Bride's family",famG:"Groom's family",two:"Two days of celebration in Hanoi and Nam Định",one:c=>"The celebration in "+c,left:"Only",units:["days","hours","minutes"],until:x=>"until the "+x.toLowerCase(),today:"Today is the day!",after:"Thank you for celebrating with us.",dir:"Directions",add:"Add to calendar",
-  f1:"Your presence",f2:"would be an honour for our families",f3:"With love and gratitude",f4:"with our daughter Midori, from Tokyo to Hanoi and Nam Định",rTitle:"RSVP",rAsk:"Will you be able to celebrate with us?",rYes:"Joyfully attending",rNo:"Sadly can't make it",rPeople:"Number of people (including you)",rNote:"Message (optional)",rSend:"Send reply",rName:"Your name",rThanksY:"Thank you! We can't wait to see you.",rThanksN:"Thank you for letting us know. You'll be missed.",rChange:"Change my reply",rErr:"Couldn't send. Please try again in a moment.",rSending:"Sending…",rPick:"Please choose attending or not attending.",
+  f1:"Your presence",f2:"would be an honour for our families",f3:"With love and gratitude",f4:"with our daughter Midori, from Tokyo to Hanoi and Nam Định",rTitle:"RSVP",rAsk:"Will you be able to celebrate with us?",rYes:"Joyfully attending",rNo:"Sadly can't make it",rPeople:"Number of people (including you)",rNote:"Message (optional)",rSend:"Send reply",rName:"Your name",rThanksY:"Thank you! We can't wait to see you.",rThanksN:"Thank you for letting us know. You'll be missed.",rChange:"Change my reply",rErr:"Couldn't send. Please try again in a moment.",rSending:"Sending…",rPick:"Please choose attending or not attending.",rEvQ:"Which parts will you join?",rPickEv:"Please tick at least one, or choose that you can't make it.",evA:["Engagement ceremony","14:00, 1 Jan, bride's family home"],evD:["Vows and wedding banquet","15:00, 1 Jan, Daewoo Hanoi"],evX:["Coach to Nam Định","After the banquet, 1 Jan"],evN:["Wedding feast in Nam Định","09:30, 2 Jan, groom's family home"],
   bodyF:(g,b,w)=>`to the wedding celebration of ${b} and ${g}. Our little family is coming home from Tokyo to share this day with both our families, and it would be an honour to have you with us.`,
   bodyB:(g,b,w)=>`to celebrate the wedding of ${b} and ${g}. We're bringing little Midori home from Tokyo for the big day, and it won't be complete without ${w} there.`},
  ja:{kick:"東京からの招待状",inv:"御招待状",formal:"謹んでご招待申し上げます",friend:"ご招待",line:"ささやかながら結婚披露宴を催します",venue:"会場",guest:"ご来賓の皆様",everyone:"皆さん",open:"招待状を開く",see:"スケジュールを見る",jan:"1月",tl:"当日の流れ",wd:["月","火","水","木","金","土","日"],
   famB:"新婦側",famG:"新郎側",two:"ハノイとナムディンでの2日間",one:c=>c+"での祝宴",left:"あと",units:["日","時間","分"],until:x=>x+"まで",today:"いよいよ当日です！",after:"ご参列いただき、ありがとうございました。",dir:"地図",add:"カレンダーに追加",
-  f1:"皆様のご臨席を",f2:"心よりお待ち申し上げております",f3:"謹んでご案内申し上げます",f4:"娘 Midori と共に、東京からハノイ・ナムディンへ",rTitle:"ご出欠のお返事",rAsk:"ご出席いただけますでしょうか。",rYes:"出席します",rNo:"欠席します",rPeople:"人数（ご本人を含む）",rNote:"メッセージ（任意）",rSend:"返信する",rName:"お名前",rThanksY:"ありがとうございます。当日お会いできるのを楽しみにしております。",rThanksN:"ご連絡ありがとうございます。お会いできず残念です。",rChange:"お返事を変更する",rErr:"送信できませんでした。少し時間をおいて再度お試しください。",rSending:"送信中…",rPick:"出席か欠席をお選びください。",
+  f1:"皆様のご臨席を",f2:"心よりお待ち申し上げております",f3:"謹んでご案内申し上げます",f4:"娘 Midori と共に、東京からハノイ・ナムディンへ",rTitle:"ご出欠のお返事",rAsk:"ご出席いただけますでしょうか。",rYes:"出席します",rNo:"欠席します",rPeople:"人数（ご本人を含む）",rNote:"メッセージ（任意）",rSend:"返信する",rName:"お名前",rThanksY:"ありがとうございます。当日お会いできるのを楽しみにしております。",rThanksN:"ご連絡ありがとうございます。お会いできず残念です。",rChange:"お返事を変更する",rErr:"送信できませんでした。少し時間をおいて再度お試しください。",rSending:"送信中…",rPick:"出席か欠席をお選びください。",rEvQ:"ご出席いただく行事をお選びください",rPickEv:"一つ以上お選びいただくか、欠席をお選びください。",evA:["婚約の儀","1月1日 14:00・新婦宅"],evD:["挙式・披露宴","1月1日 15:00・Daewoo ハノイ"],evX:["ナムディン行き送迎バス","1月1日 披露宴後"],evN:["ナムディンの披露宴","1月2日 9:30・新郎宅"],
   bodyF:(g,b,w)=>`${b}と${g}の結婚披露宴にご招待申し上げます。東京で暮らす私たち家族が帰郷し、両家とともにこの日を迎えます。ご臨席を賜りましたら幸いです。`,
   bodyB:(g,b,w)=>`${b}と${g}の結婚式に来てください！娘の Midori も連れて東京から帰ります。${w}がいてくれたら最高の一日になります。`}};
 const LANGS=["vi","en","ja"];
@@ -481,13 +488,15 @@ let GU=[],tab="",editId=null,armed=null,adminReady=false,poll=0,KEY="",TQ="",TF=
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase();
 const tagsOf=s=>{const out=[],seen=new Set();String(s||"").split(/[,;\n]/).forEach(t=>{t=t.replace(/\s+/g," ").trim().slice(0,30);const k=fold(t);if(t&&!seen.has(k)&&out.length<10){seen.add(k);out.push(t)}});return out};
 const allTags=()=>{const m=new Map();GU.forEach(g=>g.tags.forEach(t=>{const k=fold(t);if(!m.has(k))m.set(k,[t,0]);m.get(k)[1]++}));return[...m.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"vi"))};
+const goes=(g,k)=>g.rsvp==="yes"&&(!k||!g.ev||g.ev.includes(k));
+const evTxt=g=>{if(g.rsvp!=="yes"||!g.ev)return"";const inv="adxn".split("").filter(c=>g.f.includes(c)),no=inv.filter(c=>!g.ev.includes(c));return no.length?"Dự: "+[...g.ev].map(c=>FL[c]).join(", ")+" · Không dự: "+no.map(c=>FL[c]).join(", "):""};
 const shown=()=>{const q=fold(TQ).trim(),words=q?q.split(/\s+/):[];return GU.filter(g=>(!tab||g.f.includes(tab))&&(!TF||g.tags.some(t=>fold(t)===TF))&&(!words.length||words.every(w=>fold([g.name,g.zalo,g.tags.join(" "),g.note].join(" ")).includes(w)))).sort((a,b)=>a.created-b.created)};
 try{KEY=localStorage.getItem("adminKey")||""}catch(e){}
 const api=async body=>{if(!API_URL)throw new Error("noapi");const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||"fail");return j};
 const aMsg=t=>{$("aState").textContent=t};
 const BASE=()=>location.href.split("#")[0];
 const linkOf=g=>BASE()+"#moi-"+enc(g.f+"|"+g.name+"|"+g.id);
-const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"dn").replace(/[^adnxb]/g,"")||"dn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
+const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"dn").replace(/[^adnxb]/g,"")||"dn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",ev:String(d.ev||"").replace(/[^adnx]/g,""),people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
 const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
 const copyTxt=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t)):Promise.resolve(copyOld(t)));
@@ -495,7 +504,7 @@ const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j
   catch(e){if(e.message==="key"){$("aLock").hidden=false;$("aBody").hidden=true;aMsg(KEY?"Mã quản lý không đúng.":"")}else aMsg(e.message==="noapi"?"Chưa có link Apps Script trong API_URL.":"Không tải được danh sách. Kiểm tra mạng rồi bấm Tải lại.")}};
 const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:{...g,tags:Array.isArray(g.tags)?g.tags.join(", "):g.tags||""}});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
 const drawAdmin=()=>{
-  $("aTabs").innerHTML=EVN.map(([k,l])=>{const L2=GU.filter(g=>!k||g.f.includes(k)),s=L2.filter(g=>g.sentAt).length,y=L2.filter(g=>g.rsvp==="yes"),pp=y.reduce((a,g)=>a+(g.people||1),0);return`<button type="button" role="tab" data-k="${k}" aria-selected="${tab===k}">${esc(l)}<small>${L2.length} khách · ${s} đã gửi · ${y.length} sẽ đến (${pp} người)</small></button>`}).join("");
+  $("aTabs").innerHTML=EVN.map(([k,l])=>{const L2=GU.filter(g=>!k||g.f.includes(k)),s=L2.filter(g=>g.sentAt).length,y=L2.filter(g=>goes(g,k)),pp=y.reduce((a,g)=>a+(g.people||1),0);return`<button type="button" role="tab" data-k="${k}" aria-selected="${tab===k}">${esc(l)}<small>${L2.length} khách · ${s} đã gửi · ${y.length} sẽ đến (${pp} người)</small></button>`}).join("");
   const AT=allTags();if(TF&&!AT.some(([t])=>fold(t)===TF))TF="";
   $("aTagF").innerHTML=AT.length?`<button type="button" class="tag" data-tf="" aria-pressed="${!TF}">Mọi tag</button>`+AT.map(([t,n])=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" aria-pressed="${TF===fold(t)}">${esc(t)} · ${n}</button>`).join(""):"";
   $("aTagPick").innerHTML=AT.filter(([t])=>!tagsOf($("aTags").value).some(x=>fold(x)===fold(t))).slice(0,20).map(([t])=>`<button type="button" class="tag" data-tp="${esc(t)}">+ ${esc(t)}</button>`).join("");
@@ -503,7 +512,7 @@ const drawAdmin=()=>{
   $("aOut").innerHTML=rows.length?`<table class="stack"><thead><tr><th>Khách</th><th>Mời dự</th><th>Đã gửi</th><th>Trả lời</th><th></th></tr></thead><tbody>${rows.map(g=>`<tr class="g-row"><td data-l="Khách"><span class="nm2">${esc(g.name)}</span><span class="sub">${g.zalo?"Zalo "+esc(g.zalo):"Chưa có số Zalo"}</span>${g.tags.length?`<span class="tags">${g.tags.map(t=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" title="Lọc theo tag này">${esc(t)}</button>`).join("")}</span>`:""}</td>
     <td data-l="Mời dự"><div class="evs">${"adnxb".split("").map(c=>`<label class="chip"><input type="checkbox" data-tg="${esc(g.id)}" value="${c}"${g.f.includes(c)?" checked":""}>${FL[c]}</label>`).join("")}</div></td>
     <td data-l="Đã gửi"><label class="chip"><input type="checkbox" data-sent="${esc(g.id)}"${g.sentAt?" checked":""}>${g.sentAt?"Đã gửi "+esc(fmtT(g.sentAt)):"Chưa gửi"}</label></td>
-    <td data-l="Trả lời"><select data-rsvp="${esc(g.id)}" aria-label="Trả lời của ${esc(g.name)}"><option value=""${g.rsvp?"":" selected"}>Chưa trả lời</option><option value="yes"${g.rsvp==="yes"?" selected":""}>Sẽ đến</option><option value="no"${g.rsvp==="no"?" selected":""}>Không đến</option></select>${g.rsvp==="yes"&&g.people?`<span class="sub">${g.people} người</span>`:""}${g.note?`<span class="sub">“${esc(g.note)}”</span>`:""}${g.rsvpAt?`<span class="sub">Khách trả lời ${esc(fmtT(g.rsvpAt))}</span>`:""}</td>
+    <td data-l="Trả lời"><select data-rsvp="${esc(g.id)}" aria-label="Trả lời của ${esc(g.name)}"><option value=""${g.rsvp?"":" selected"}>Chưa trả lời</option><option value="yes"${g.rsvp==="yes"?" selected":""}>Sẽ đến</option><option value="no"${g.rsvp==="no"?" selected":""}>Không đến</option></select>${g.rsvp==="yes"&&g.people?`<span class="sub">${g.people} người</span>`:""}${evTxt(g)?`<span class="sub">${esc(evTxt(g))}</span>`:""}${g.note?`<span class="sub">“${esc(g.note)}”</span>`:""}${g.rsvpAt?`<span class="sub">Khách trả lời ${esc(fmtT(g.rsvpAt))}</span>`:""}</td>
     <td><div class="acts"><button type="button" data-link="${esc(g.id)}">Chép link</button><button type="button" data-edit="${esc(g.id)}">Sửa</button><button type="button" class="del2" data-del="${esc(g.id)}">${armed===g.id?"Bấm lần nữa để xoá":"Xoá"}</button></div></td></tr>`).join("")}</tbody></table>`
     :`<p class="a-msg">${!GU.length?"Chưa có khách nào. Thêm khách đầu tiên ở khung phía trên.":TQ||TF?"Không tìm thấy khách nào khớp.":"Chưa có khách nào trong mục này."}</p>`};
 const resetForm=()=>{editId=null;$("aForm").reset();$("aTags").dispatchEvent(new Event("input"));$("aFormT").textContent="Thêm khách";$("aSave").textContent="Thêm khách";$("aCancel").hidden=true;
@@ -534,24 +543,29 @@ const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
     let f=[...document.querySelectorAll(`input[data-tg="${CSS.escape(id)}"]:checked`)].map(x=>x.value).join("");
     if(!f.replace("b","")){t.checked=true;aMsg("Mỗi khách cần được mời ít nhất một phần.");return}
     g.f=f;save(g,"Đã cập nhật phần mời của "+g.name+".")});
-  $("aCopyAll").addEventListener("click",()=>{const rows=shown();copyTxt(rows.map(g=>[g.name,g.zalo,g.tags.join(", "),[...g.f].map(c=>FL[c]).join(", "),g.sentAt?"Đã gửi":"Chưa gửi",g.rsvp==="yes"?"Sẽ đến ("+(g.people||1)+")":g.rsvp==="no"?"Không đến":"Chưa trả lời",linkOf(g)].join("\t")).join("\n")).then(ok=>aMsg(ok?"Đã chép "+rows.length+" dòng.":"Trình duyệt không cho chép."))});
+  $("aCopyAll").addEventListener("click",()=>{const rows=shown();copyTxt(rows.map(g=>[g.name,g.zalo,g.tags.join(", "),[...g.f].map(c=>FL[c]).join(", "),g.sentAt?"Đã gửi":"Chưa gửi",g.rsvp==="yes"?"Sẽ đến ("+(g.people||1)+")"+(evTxt(g)?" "+evTxt(g):""):g.rsvp==="no"?"Không đến":"Chưa trả lời",linkOf(g)].join("\t")).join("\n")).then(ok=>aMsg(ok?"Đã chép "+rows.length+" dòng.":"Trình duyệt không cho chép."))});
   resetForm();load();
   poll=setInterval(()=>{if(!document.hidden&&!$("tool").hidden&&!editId)load(true)},30000)};
 /* guest reply */
 const rsvpKey=()=>"rsvp:"+(G.id||G.name||"");
-let RA="";
+let RA="",REV=null;
+const rKeys=()=>{const k="adxn".split("").filter(c=>G.f.includes(c));return k.length?k:["d","n"]};
 const drawRsvp=()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem(rsvpKey())||"null")}catch(e){}
+  const ks=rKeys();if(!REV)REV=new Set(ks);$("rEv").hidden=RA!=="yes"||ks.length<2;
+  $("rEvs").innerHTML=ks.map(k=>{const L2=t("ev"+k.toUpperCase());return`<label class="r-ev"><input type="checkbox" data-ev="${k}"${REV.has(k)?" checked":""}><span>${esc(L2[0])}<small>${esc(L2[1])}</small></span></label>`}).join("");
   $("rName").hidden=!!G.name;$("rLblName").hidden=!!G.name;
   const done=saved&&!$("rForm").dataset.edit;$("rForm").hidden=!!done;$("rDone").hidden=!done;
   if(done)$("rDoneT").textContent=saved.ans==="yes"?t("rThanksY"):t("rThanksN");
-  document.querySelectorAll("#rForm .ans").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===RA));$("rMore").hidden=RA!=="yes"};
+  document.querySelectorAll("#rForm .ans").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===RA));$("rMore").hidden=RA!=="yes"||(ks.length>1&&!REV.size)};
 const initRsvp=()=>{
-  $("rForm").addEventListener("click",e=>{const b=e.target.closest(".ans");if(!b)return;RA=b.dataset.a;drawRsvp()});
+  $("rForm").addEventListener("click",e=>{const b=e.target.closest(".ans");if(!b)return;RA=b.dataset.a;if(RA==="yes"&&!REV.size)REV=new Set(rKeys());drawRsvp()});
+  $("rEvs").addEventListener("change",e=>{const c=e.target.closest("[data-ev]");if(!c)return;c.checked?REV.add(c.dataset.ev):REV.delete(c.dataset.ev);$("rMore").hidden=!REV.size;$("rMsg").textContent=""});
   $("rForm").addEventListener("submit",async e=>{e.preventDefault();if(!RA){$("rMsg").textContent=t("rPick");return}
+    const ks=rKeys(),ev=RA==="yes"?ks.filter(k=>REV.has(k)).join(""):"";if(RA==="yes"&&!ev){$("rMsg").textContent=t("rPickEv");return}
     const name=G.name||$("rName").value.trim();if(!name){$("rName").focus();return}
     $("rSend").disabled=true;$("rMsg").textContent=t("rSending");
-    try{await api({action:"rsvp",id:G.id||"",name,f:G.f+(G.fr?"b":""),ans:RA,people:RA==="yes"?+$("rPeople").value||1:0,note:$("rNote").value.trim()});
-      try{localStorage.setItem(rsvpKey(),JSON.stringify({ans:RA,at:Date.now()}))}catch(x){}delete $("rForm").dataset.edit;$("rMsg").textContent="";drawRsvp()}
+    try{await api({action:"rsvp",id:G.id||"",name,f:G.f+(G.fr?"b":""),ans:RA,ev,people:RA==="yes"?+$("rPeople").value||1:0,note:$("rNote").value.trim()});
+      try{localStorage.setItem(rsvpKey(),JSON.stringify({ans:RA,ev,at:Date.now()}))}catch(x){}delete $("rForm").dataset.edit;$("rMsg").textContent="";drawRsvp()}
     catch(x){$("rMsg").textContent=t("rErr")}$("rSend").disabled=false});
   $("rChange").addEventListener("click",()=>{$("rForm").dataset.edit="1";drawRsvp()})};
 initRsvp();
