@@ -187,6 +187,7 @@ h1,h2,h3,h4,p{margin:0}
 .adm{min-height:100vh;background:var(--bg)}
 .a-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;padding-bottom:18px;border-bottom:2px solid var(--red)}
 .a-head h1{font-size:clamp(34px,5vw,48px);font-weight:600;line-height:1.05}
+.a-prev[hidden]{display:none}
 .a-prev{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--red);border-radius:999px;color:var(--red);text-decoration:none;font-weight:500}
 .a-msg{margin-top:12px;font-size:14px;color:var(--mute)}
 .a-msg:empty{display:none}
@@ -333,7 +334,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
 </div></footer>
 
 <section class="band adm" id="tool" hidden><div class="wrap">
-  <div class="a-head"><div><p class="g-kick">Trang quản lý</p><h1 class="serif">Danh sách khách mời</h1></div><div class="t-act" style="margin:0"><button type="button" class="ghost" id="aReload">Tải lại</button><a class="a-prev" href="#xem">Xem thiệp như khách</a></div></div>
+  <div class="a-head"><div><p class="g-kick">Trang quản lý</p><h1 class="serif">Danh sách khách mời</h1></div><div class="t-act" style="margin:0"><button type="button" class="ghost" id="aReload">Tải lại</button><a class="a-prev" href="#xem">Xem thiệp như khách</a><a class="a-prev" id="aSheet" href="#" target="_blank" rel="noopener" hidden>Mở Google Sheet ↗</a><a class="a-prev" id="aScript" href="#" target="_blank" rel="noopener" hidden>Mở Apps Script ↗</a></div></div>
   <p class="a-msg" id="aState" role="status"></p>
   <form class="a-form" id="aLock" hidden style="margin-top:24px"><h2 class="serif">Nhập mã quản lý</h2><label for="aKey">Mã quản lý (ADMIN_KEY trong Apps Script)</label><input type="text" autocomplete="username" value="admin" hidden aria-hidden="true"><input id="aKey" type="password" autocomplete="current-password"><p class="a-pw"><a id="aPwLink" href="https://passwords.google.com/" target="_blank" rel="noopener">Mở Google Password Manager để chép mã ↗</a></p><div class="t-act"><button type="submit">Mở</button></div></form>
   <div id="aBody" hidden>
@@ -510,7 +511,7 @@ const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:St
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
 const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
 const copyTxt=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t)):Promise.resolve(copyOld(t)));
-const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
+const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);[["aSheet",j.sheet],["aScript",j.script]].forEach(([id,u])=>{const a=$(id);if(typeof u==="string"&&/^https:\/\/(docs|script)\.google\.com\//.test(u)){a.href=u;a.hidden=false}});$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
   catch(e){if(e.message==="key"){$("aLock").hidden=false;$("aBody").hidden=true;aMsg(KEY?"Mã quản lý không đúng.":"")}else aMsg(e.message==="noapi"?"Chưa có link Apps Script trong API_URL.":"Không tải được danh sách. Kiểm tra mạng rồi bấm Tải lại.")}};
 const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:{...g,tags:Array.isArray(g.tags)?g.tags.join(", "):g.tags||""}});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
 const drawAdmin=()=>{
@@ -583,17 +584,17 @@ const WXLOC={brideHome:[21.068,105.822],daewoo:[21.031,105.818],lobby:[21.031,10
 const WXD=(()=>{const m=/[?&]wx=(\d{4}-\d\d-\d\d)/.exec(location.search);return m?m[1]:null})();
 const wxDay=i=>{if(!WXD)return C.days[i].iso;const d=new Date(WXD+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)};
 const wxKey=e=>e.place+"|"+wxDay(e.d);
-const WXT={vi:{c:["Trời quang","Ít mây","Có mây","Nhiều mây"],fog:"Sương mù",dz:"Mưa phùn",rn:"Mưa",sn:"Tuyết",ts:"Dông",pop:p=>`khả năng mưa ${p}%`,tip:"Dự báo cập nhật lúc mở thiệp"},
- en:{c:["Clear","Mostly clear","Partly cloudy","Cloudy"],fog:"Fog",dz:"Drizzle",rn:"Rain",sn:"Snow",ts:"Thunderstorm",pop:p=>`${p}% chance of rain`,tip:"Forecast updated when you open the invitation"},
- ja:{c:["快晴","晴れ","くもり時々晴れ","くもり"],fog:"霧",dz:"霧雨",rn:"雨",sn:"雪",ts:"雷雨",pop:p=>`降水確率${p}%`,tip:"招待状を開いた時点の予報です"}};
+const WXT={vi:{c:["Trời quang","Ít mây","Có mây","Nhiều mây"],fog:"Sương mù",dz:"Mưa phùn",rn:"Mưa",sn:"Tuyết",ts:"Dông",pop:p=>`khả năng mưa ${p}%`,tip:"Dự báo cập nhật lúc mở thiệp",soon:(d,m)=>`Dự báo thời tiết sẽ có từ ${String(d).padStart(2,"0")}/${String(m).padStart(2,"0")}`},
+ en:{c:["Clear","Mostly clear","Partly cloudy","Cloudy"],fog:"Fog",dz:"Drizzle",rn:"Rain",sn:"Snow",ts:"Thunderstorm",pop:p=>`${p}% chance of rain`,tip:"Forecast updated when you open the invitation",soon:(d,m)=>`Weather forecast available from ${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]}`},
+ ja:{c:["快晴","晴れ","くもり時々晴れ","くもり"],fog:"霧",dz:"霧雨",rn:"雨",sn:"雪",ts:"雷雨",pop:p=>`降水確率${p}%`,tip:"招待状を開いた時点の予報です",soon:(d,m)=>`天気予報は${m}月${d}日から表示されます`}};
 const wxOf=c=>c<=3?[["☀️","🌤️","⛅","☁️"][c],WXT[lang].c[c]]:c<=48?["🌫️",WXT[lang].fog]:c<=57?["🌦️",WXT[lang].dz]:c<=67||(c>=80&&c<=82)?["🌧️",WXT[lang].rn]:c<=77||c===85||c===86?["🌨️",WXT[lang].sn]:["⛈️",WXT[lang].ts];
-let WX={};
-const fillWx=()=>document.querySelectorAll(".wx[data-wk]").forEach(el=>{const h=WX[el.dataset.wk],i=+el.dataset.h;if(!h||h.weather_code[i]==null){el.textContent="";return}
+let WX={},WXS={};
+const fillWx=()=>document.querySelectorAll(".wx[data-wk]").forEach(el=>{const h=WX[el.dataset.wk],i=+el.dataset.h;if(!h||h.weather_code[i]==null){const so=WXS[el.dataset.wk];el.innerHTML=so?`<i aria-hidden="true">🌤️</i><span>${esc(WXT[lang].soon(so.getUTCDate(),so.getUTCMonth()+1))}</span>`:"";return}
   const [ic,lb]=wxOf(h.weather_code[i]),tp=Math.round(h.temperature_2m[i]),pp=h.precipitation_probability?h.precipitation_probability[i]:null;
   el.title=WXT[lang].tip;el.innerHTML=`<i aria-hidden="true">${ic}</i><span>${esc(lb)}, ${tp}°C${pp>=20?" · "+esc(WXT[lang].pop(pp)):""}</span>`});
 const loadWx=()=>{const want={};C.events.forEach(e=>{if(!e.t||!WXLOC[e.place])return;const k=wxKey(e);want[k]=[WXLOC[e.place],wxDay(e.d)]});
   Object.entries(want).forEach(([k,[[la,lo],d]])=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,weather_code,precipitation_probability&timezone=Asia%2FBangkok&start_date=${d}&end_date=${d}`,{cache:"no-store"})
-    .then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hourly){WX[k]=j.hourly;fillWx()}}).catch(()=>{}))};
+    .then(r=>{if(r.ok)return r.json();if(r.status===400&&new Date(d+"T00:00:00Z")>new Date()){const so=new Date(d+"T00:00:00Z");so.setUTCDate(so.getUTCDate()-15);WXS[k]=so;fillWx()}return null}).then(j=>{if(j&&j.hourly){WX[k]=j.hourly;fillWx()}}).catch(()=>{}))};
 initRsvp();
 loadWx();
 const route=()=>{let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}const adm=h==="quan-ly"||h==="tao-link";
