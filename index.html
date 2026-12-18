@@ -446,7 +446,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const A="abcdefghijklmnopqrstuvwxyz234567";
 const enc=str=>{let v=0,b=0,o="";for(const x of new TextEncoder().encode(str)){v=(v<<8)|x;b+=8;while(b>=5){o+=A[(v>>>(b-5))&31];b-=5}v&=(1<<b)-1}if(b)o+=A[(v<<(5-b))&31];return o};
 const dec=s=>{let v=0,b=0;const o=[];for(const c of s){const i=A.indexOf(c);if(i<0)return null;v=(v<<5)|i;b+=5;if(b>=8){o.push((v>>>(b-8))&255);b-=8;v&=(1<<b)-1}}try{return new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array(o))}catch(e){return null}};
-const parse=h=>{const d={name:"",f:"vdn",fr:false,id:""};if(!h.startsWith("moi-"))return d;const p=dec(h.slice(4));if(!p)return d;const parts=p.split("|");if(parts.length<2)return d;const f=parts[0].replace(/[^uavdnxb]/g,"");let id="";if(parts.length>=3&&/^[a-z0-9]{6,16}$/i.test(parts[parts.length-1]))id=parts.pop();const n=parts.slice(1).join("|").trim();if(!n)return d;return{name:n,f:f.replace(/b/g,"")||"vdn",fr:f.includes("b"),id}};
+const parse=h=>{const d={name:"",f:"uavdxn",fr:false,id:""};if(!h.startsWith("moi-"))return d;const p=dec(h.slice(4));if(!p)return d;const parts=p.split("|");if(parts.length<2)return d;const f=parts[0].replace(/[^uavdnxb]/g,"");let id="";if(parts.length>=3&&/^[a-z0-9]{6,16}$/i.test(parts[parts.length-1]))id=parts.pop();const n=parts.slice(1).join("|").trim();if(!n)return d;return{name:n,f:f.replace(/b/g,"")||"vdn",fr:f.includes("b"),id}};
 let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
 /* sakura line art: every stroke has pathLength 1 so it can draw itself */
 const PL='pathLength="1"';
