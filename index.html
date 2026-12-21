@@ -446,7 +446,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const A="abcdefghijklmnopqrstuvwxyz234567";
 const enc=str=>{let v=0,b=0,o="";for(const x of new TextEncoder().encode(str)){v=(v<<8)|x;b+=8;while(b>=5){o+=A[(v>>>(b-5))&31];b-=5}v&=(1<<b)-1}if(b)o+=A[(v<<(5-b))&31];return o};
 const dec=s=>{let v=0,b=0;const o=[];for(const c of s){const i=A.indexOf(c);if(i<0)return null;v=(v<<5)|i;b+=5;if(b>=8){o.push((v>>>(b-8))&255);b-=8;v&=(1<<b)-1}}try{return new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array(o))}catch(e){return null}};
-const parse=h=>{const d={name:"",f:"uavdxn",fr:false,id:""};if(!h.startsWith("moi-"))return d;const p=dec(h.slice(4));if(!p)return d;const parts=p.split("|");if(parts.length<2)return d;const f=parts[0].replace(/[^uavdnxb]/g,"");let id="";if(parts.length>=3&&/^[a-z0-9]{6,16}$/i.test(parts[parts.length-1]))id=parts.pop();const n=parts.slice(1).join("|").trim();if(!n)return d;return{name:n,f:f.replace(/b/g,"")||"vdn",fr:f.includes("b"),id}};
+const parse=h=>{const d={name:"",f:"uavdxn",fr:false,id:""};if(/^g-[a-z0-9]{6,16}$/i.test(h)){const id=h.slice(2);let c=null;try{c=JSON.parse(localStorage.getItem("inv:"+id)||"null")}catch(e){}return{name:c&&c.name||"",f:c&&c.f||"vdn",fr:!!(c&&c.fr),id,pend:true}}if(!h.startsWith("moi-"))return d;const p=dec(h.slice(4));if(!p)return d;const parts=p.split("|");if(parts.length<2)return d;const f=parts[0].replace(/[^uavdnxb]/g,"");let id="";if(parts.length>=3&&/^[a-z0-9]{6,16}$/i.test(parts[parts.length-1]))id=parts.pop();const n=parts.slice(1).join("|").trim();if(!n)return d;return{name:n,f:f.replace(/b/g,"")||"vdn",fr:f.includes("b"),id}};
 let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
 /* sakura line art: every stroke has pathLength 1 so it can draw itself */
 const PL='pathLength="1"';
@@ -543,7 +543,7 @@ try{KEY=localStorage.getItem("adminKey")||""}catch(e){}
 const api=async body=>{if(!API_URL)throw new Error("noapi");const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||"fail");return j};
 const aMsg=t=>{$("aState").textContent=t};
 const BASE=()=>location.href.split("#")[0];
-const linkOf=g=>BASE()+"#moi-"+enc(g.f+"|"+g.name+"|"+g.id);
+const linkOf=g=>BASE()+(/^[a-z0-9]{6,16}$/i.test(g.id)?"#g-"+g.id:"#moi-"+enc(g.f+"|"+g.name+"|"+g.id));
 const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"vdn").replace(/[^uavdnxb]/g,"")||"vdn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",ev:String(d.ev||"").replace(/[^uavdnx]/g,""),people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
 const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
@@ -658,7 +658,10 @@ loadWx();
 const route=()=>{let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}const adm=h==="quan-ly"||h==="tao-link";
   $("tool").hidden=!adm;["lang","stage","main","foot"].forEach(id=>{$(id).hidden=adm});
   if(adm){$("petals").innerHTML="";initAdmin();return}
-  timers.forEach(clearTimeout);timers=[];G=parse(h);RA="";opened=false;stage.classList.remove("open","out","bare");$("petals").innerHTML="";render();drawRsvp()};
+  timers.forEach(clearTimeout);timers=[];G=parse(h);RA="";opened=false;stage.classList.remove("open","out","bare");$("petals").innerHTML="";render();drawRsvp();if(G.pend)loadInvite(G.id)};
+/* fixed guest links (#g-<id>): name and invited events come from the Sheet each time, so editing a guest never changes their link */
+const loadInvite=id=>api({action:"invite",id}).then(j=>{if(G.id!==id)return;const f=String(j.f||"").replace(/[^uavdnxb]/g,"");const v={name:String(j.name||"").slice(0,80),f:f.replace(/b/g,"")||"vdn",fr:f.includes("b")};
+  try{localStorage.setItem("inv:"+id,JSON.stringify(v))}catch(e){}if(v.name===G.name&&v.f===G.f&&v.fr===G.fr)return;Object.assign(G,v);REV=null;render();drawRsvp()},()=>{});
 document.querySelectorAll(".gN").forEach(e=>{e.textContent=C.groom});document.querySelectorAll(".bN").forEach(e=>{e.textContent=C.bride});
 draw();route();addEventListener("hashchange",route);setInterval(()=>{if(mainEv)tick()},30000);
 }
