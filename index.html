@@ -215,7 +215,7 @@ h1,h2,h3,h4,p{margin:0}
 .a-form{max-width:640px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .a-form fieldset{display:flex;flex-wrap:wrap;gap:0 22px}.a-form legend{width:100%}
 .a-form h2{font-size:26px;font-weight:600}
-.a-notes{max-width:none;margin-top:24px}.a-form textarea{width:100%;font:inherit;line-height:1.55;resize:vertical}.a-help{font-size:14px;opacity:.75;margin:6px 0 0;min-height:1.2em}
+.a-notes{max-width:none;margin-top:24px}.a-form textarea{width:100%;font:inherit;line-height:1.55;resize:vertical}.a-help{font-size:14px;opacity:.75;margin:6px 0 0;min-height:1.2em}.n-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.n-item{margin-bottom:14px}.n-bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.85;margin-top:4px}.n-bar .acts button{min-height:32px}#aOut .ppl{display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:13px;opacity:.9}#aOut .ppl input{width:68px;min-height:34px;padding:2px 8px;margin:0}#aOut .pev{margin-top:8px}#aOut .pev-r{display:flex;align-items:center;gap:8px;margin-top:6px}#aOut .pev-r input[type=number]{width:60px;min-height:34px;padding:2px 8px;margin:0}
 fieldset{margin:18px 0 0;padding:0;border:0}
 legend{font-size:15px;font-weight:500}
 .ck{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:400;min-height:32px;cursor:pointer}
@@ -397,7 +397,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
       <div class="t-act"><button type="button" class="ghost" id="aCopyAll">Chép danh sách và link</button></div>
     </div>
   </div>
-  <div class="a-form a-notes"><h2 class="serif">Ghi chú</h2><label for="aNote">Viết gì cũng được, tự lưu vào Google Sheet (trang “Ghi chú”)</label><textarea id="aNote" rows="8" maxlength="45000"></textarea><p class="a-help" id="aNoteS" role="status"></p></div>
+  <div class="a-form a-notes"><div class="n-head"><h2 class="serif">Ghi chú</h2><div class="acts"><button type="button" id="aNoteAdd">+ Thêm ghi chú</button></div></div><p class="a-help" style="margin:0 0 12px">Viết gì cũng được, mỗi ghi chú tự lưu vào Google Sheet (trang “Ghi chú”).</p><div id="aNotes"></div><p class="a-help" id="aNoteS" role="status"></p></div>
   <p class="a-note">Câu trả lời của khách tự cập nhật mỗi 30 giây. Dữ liệu nằm trong Google Sheet của bạn, mở Sheet là thấy toàn bộ.</p>
   </div>
 
@@ -539,23 +539,26 @@ const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").repl
 const tagsOf=s=>{const out=[],seen=new Set();String(s||"").split(/[,;\n]/).forEach(t=>{t=t.replace(/\s+/g," ").trim().slice(0,30);const k=fold(t);if(t&&!seen.has(k)&&out.length<10){seen.add(k);out.push(t)}});return out};
 const allTags=auto=>{const m=new Map();GU.forEach(g=>(auto===false?tagsOf(g.tags):tagsAll(g)).forEach(t=>{const k=fold(t);if(!m.has(k))m.set(k,[t,0]);m.get(k)[1]++}));return[...m.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"vi"))};
 const goes=(g,k)=>g.rsvp==="yes"&&(!k||!g.ev||g.ev.includes(k));
-const evTxt=g=>{if(g.rsvp!=="yes"||!g.ev)return"";const inv="uavdxn".split("").filter(c=>g.f.includes(c)),no=inv.filter(c=>!g.ev.includes(c));return no.length?"Dự: "+[...g.ev].map(c=>FL[c]).join(", ")+" · Không dự: "+no.map(c=>FL[c]).join(", "):""};
+const evMap=g=>{const m={};String(g.ev||"").replace(/([uavdnx])(\d*)/g,(_,c,n)=>{m[c]=+n||0});return m};
+const pplOf=(g,k)=>(k&&evMap(g)[k])||g.people||1;
+const invOf=g=>"uavdxn".split("").filter(c=>g.f.includes(c));
+const evTxt=g=>{if(g.rsvp!=="yes"||!g.ev)return"";const inv="uavdxn".split("").filter(c=>g.f.includes(c)),no=inv.filter(c=>!g.ev.includes(c));const m=evMap(g),yes=inv.filter(c=>c in m),many=yes.some(c=>m[c]&&m[c]!==(g.people||1));return no.length||many?"Dự: "+yes.map(c=>FL[c]+(many?" ("+pplOf(g,c)+")":"")).join(", ")+(no.length?" · Không dự: "+no.map(c=>FL[c]).join(", "):""):""};
 const shown=()=>{const q=fold(TQ).trim(),words=q?q.split(/\s+/):[];return GU.filter(g=>(!tab||g.f.includes(tab))&&(!RF||rsOf(g,tab)===RF)&&(!TF||tagsAll(g).some(t=>fold(t)===TF))&&(!words.length||words.every(w=>fold([g.name,g.zalo,tagsAll(g).join(" "),g.note].join(" ")).includes(w)))).sort((a,b)=>a.created-b.created)};
 try{KEY=localStorage.getItem("adminKey")||""}catch(e){}
 const api=async body=>{if(!API_URL)throw new Error("noapi");const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||"fail");return j};
 const aMsg=t=>{$("aState").textContent=t};
 const BASE=()=>location.href.split("#")[0];
 const linkOf=g=>BASE()+(/^[a-z0-9]{6,16}$/i.test(g.id)?"#g-"+g.id:"#moi-"+enc(g.f+"|"+g.name+"|"+g.id));
-const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"vdn").replace(/[^uavdnxb]/g,"")||"vdn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",ev:String(d.ev||"").replace(/[^uavdnx]/g,""),people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
+const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:String(d.zalo||"").slice(0,20),f:String(d.f||"vdn").replace(/[^uavdnxb]/g,"")||"vdn",sentAt:typeof d.sentAt==="number"?d.sentAt:null,rsvp:["yes","no"].includes(d.rsvp)?d.rsvp:"",ev:String(d.ev||"").replace(/[^uavdnx0-9]/g,""),people:Number(d.people)||0,note:String(d.note||"").slice(0,300),rsvpAt:typeof d.rsvpAt==="number"?d.rsvpAt:null,created:typeof d.created==="number"?d.created:0,tags:tagsOf(Array.isArray(d.tags)?d.tags.join(","):d.tags)});
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
 const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
 const copyTxt=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t)):Promise.resolve(copyOld(t)));
-const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);if(typeof j.note==="string"&&!NDIRTY&&document.activeElement!==$("aNote"))$("aNote").value=j.note;[["aSheet",j.sheet],["aScript",j.script]].forEach(([id,u])=>{const a=$(id);if(typeof u==="string"&&/^https:\/\/(docs|script)\.google\.com\//.test(u)){a.href=u;a.hidden=false}});$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
+const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);if(typeof j.note==="string"&&!NDIRTY&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#aNotes"))){NOTES=parseNotes(j.note);drawNotes()}[["aSheet",j.sheet],["aScript",j.script]].forEach(([id,u])=>{const a=$(id);if(typeof u==="string"&&/^https:\/\/(docs|script)\.google\.com\//.test(u)){a.href=u;a.hidden=false}});$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
   catch(e){if(e.message==="key"){$("aLock").hidden=false;$("aBody").hidden=true;aMsg(KEY?"Mã quản lý không đúng.":"")}else aMsg(e.message==="noapi"?"Chưa có link Apps Script trong API_URL.":"Không tải được danh sách. Kiểm tra mạng rồi bấm Tải lại.")}};
 const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:{...g,tags:Array.isArray(g.tags)?g.tags.join(", "):g.tags||""}});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
 const drawAdmin=()=>{
-  $("aTabs").innerHTML=EVN.map(([k,l])=>{const L2=GU.filter(g=>!k||g.f.includes(k)),s=L2.filter(g=>g.sentAt).length,y=L2.filter(g=>goes(g,k)),pp=y.reduce((a,g)=>a+(g.people||1),0);return`<button type="button" role="tab" data-k="${k}" aria-selected="${tab===k}">${esc(l)}<small>${L2.length} khách · ${s} đã gửi · ${y.length} sẽ đến (${pp} người)</small></button>`}).join("");
-  {const L3=GU.filter(g=>!tab||g.f.includes(tab)),cnt=v=>L3.filter(g=>rsOf(g,tab)===v),y=cnt("yes"),pp=y.reduce((a,g)=>a+(g.people||1),0),nm=tab?EVL[tab]:"bất kỳ lễ nào";
+  $("aTabs").innerHTML=EVN.map(([k,l])=>{const L2=GU.filter(g=>!k||g.f.includes(k)),s=L2.filter(g=>g.sentAt).length,y=L2.filter(g=>goes(g,k)),pp=y.reduce((a,g)=>a+pplOf(g,k),0);return`<button type="button" role="tab" data-k="${k}" aria-selected="${tab===k}">${esc(l)}<small>${L2.length} khách · ${s} đã gửi · ${y.length} sẽ đến (${pp} người)</small></button>`}).join("");
+  {const L3=GU.filter(g=>!tab||g.f.includes(tab)),cnt=v=>L3.filter(g=>rsOf(g,tab)===v),y=cnt("yes"),pp=y.reduce((a,g)=>a+pplOf(g,tab),0),nm=tab?EVL[tab]:"bất kỳ lễ nào";
   $("aRsF").innerHTML=[["","Mọi trả lời · "+L3.length],["yes",`Sẽ đến ${nm} · ${y.length} khách (${pp} người)`],["no",`Không đến · ${cnt("no").length}`],["none",`Chưa trả lời · ${cnt("none").length}`]].map(([v,l])=>`<button type="button" class="tag rs" data-rf="${v}" aria-pressed="${RF===v}">${esc(l)}</button>`).join("")}
   const AT=allTags();if(TF&&!AT.some(([t])=>fold(t)===TF))TF="";
   $("aTagF").innerHTML=AT.length?`<button type="button" class="tag" data-tf="" aria-pressed="${!TF}">Mọi tag</button>`+AT.map(([t,n])=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" aria-pressed="${TF===fold(t)}">${esc(t)} · ${n}</button>`).join(""):"";
@@ -564,7 +567,7 @@ const drawAdmin=()=>{
   $("aOut").innerHTML=rows.length?`<table class="stack"><thead><tr><th>Khách</th><th>Mời dự</th><th>Đã gửi</th><th>Trả lời</th><th></th></tr></thead><tbody>${rows.map(g=>`<tr class="g-row"><td data-l="Khách"><span class="nm2">${esc(g.name)}</span><span class="sub">${g.zalo?"Zalo "+esc(g.zalo):"Chưa có số Zalo"}</span>${tagsAll(g).length?`<span class="tags">${g.tags.map(t=>`<button type="button" class="tag" data-tf="${esc(fold(t))}" title="Lọc theo tag này">${esc(t)}</button>`).join("")}${autoTags(g).filter(a=>!g.tags.some(t=>fold(t)===fold(a))).map(t=>`<button type="button" class="tag auto" data-tf="${esc(fold(t))}" title="Tag tự động theo lễ khách xác nhận đến">${esc(t)}</button>`).join("")}</span>`:""}</td>
     <td data-l="Mời dự"><div class="evs">${"uavdnxb".split("").map(c=>`<label class="chip"><input type="checkbox" data-tg="${esc(g.id)}" value="${c}"${g.f.includes(c)?" checked":""}>${FL[c]}</label>`).join("")}</div></td>
     <td data-l="Đã gửi"><label class="chip"><input type="checkbox" data-sent="${esc(g.id)}"${g.sentAt?" checked":""}>${g.sentAt?"Đã gửi "+esc(fmtT(g.sentAt)):"Chưa gửi"}</label></td>
-    <td data-l="Trả lời"><select data-rsvp="${esc(g.id)}" aria-label="Trả lời của ${esc(g.name)}"><option value=""${g.rsvp?"":" selected"}>Chưa trả lời</option><option value="yes"${g.rsvp==="yes"?" selected":""}>Sẽ đến</option><option value="no"${g.rsvp==="no"?" selected":""}>Không đến</option></select>${g.rsvp==="yes"&&g.people?`<span class="sub">${g.people} người</span>`:""}${evTxt(g)?`<span class="sub">${esc(evTxt(g))}</span>`:""}${g.note?`<span class="sub">“${esc(g.note)}”</span>`:""}${g.rsvpAt?`<span class="sub">Khách trả lời ${esc(fmtT(g.rsvpAt))}</span>`:""}</td>
+    <td data-l="Trả lời"><select data-rsvp="${esc(g.id)}" aria-label="Trả lời của ${esc(g.name)}"><option value=""${g.rsvp?"":" selected"}>Chưa trả lời</option><option value="yes"${g.rsvp==="yes"?" selected":""}>Sẽ đến</option><option value="no"${g.rsvp==="no"?" selected":""}>Không đến</option></select>${g.rsvp==="yes"?(invOf(g).length>1?`<div class="pev"><span class="sub">Lễ khách đi và số người</span>${invOf(g).map(c=>{const on=!g.ev||g.ev.includes(c);return`<div class="pev-r"><label class="chip"><input type="checkbox" data-gev="${esc(g.id)}" value="${c}"${on?" checked":""}>${FL[c]}</label>${on?`<input type="number" min="1" max="20" inputmode="numeric" data-gpp="${esc(g.id)}" data-k="${c}" value="${pplOf(g,c)}" aria-label="Số người dự ${FL[c]} của ${esc(g.name)}">`:""}</div>`}).join("")}</div>`:`<label class="ppl">Số người <input type="number" min="1" max="20" inputmode="numeric" data-ppl="${esc(g.id)}" value="${g.people||1}" aria-label="Số người của ${esc(g.name)}"></label>`):""}${g.note?`<span class="sub">“${esc(g.note)}”</span>`:""}${g.rsvpAt?`<span class="sub">Khách trả lời ${esc(fmtT(g.rsvpAt))}</span>`:""}</td>
     <td><div class="acts"><button type="button" data-link="${esc(g.id)}">Chép link</button><button type="button" data-edit="${esc(g.id)}">Sửa</button><button type="button" class="del2" data-del="${esc(g.id)}">${armed===g.id?"Bấm lần nữa để xoá":"Xoá"}</button></div></td></tr>`).join("")}</tbody></table>`
     :`<p class="a-msg">${!GU.length?"Chưa có khách nào. Thêm khách đầu tiên ở khung phía trên.":TQ||TF||RF?"Không tìm thấy khách nào khớp.":"Chưa có khách nào trong mục này."}</p>`};
 const resetForm=()=>{editId=null;$("aForm").reset();$("aTags").dispatchEvent(new Event("input"));$("aFormT").textContent="Thêm khách";$("aSave").textContent="Thêm khách";$("aCancel").hidden=true;
@@ -574,12 +577,19 @@ const saveGuest=async e=>{e.preventDefault();const name=$("aName").value.trim();
   const old=editId?GU.find(g=>g.id===editId):null;$("aSave").disabled=true;
   await save({...(old||{}),id:editId||"",name,zalo:$("aZalo").value.trim(),f,tags:tagsOf($("aTags").value).join(", ")},editId?"Đã lưu.":"Đã thêm "+name+".");
   $("aSave").disabled=false;resetForm();$("aName").focus()};
-let NDIRTY=false,NT=0;
+let NDIRTY=false,NT=0,NOTES=[],NARM=null;
+const parseNotes=v=>{if(!v)return[];try{const a=JSON.parse(v);if(Array.isArray(a))return a.filter(n=>n&&typeof n.t==="string").map(n=>({id:String(n.id||Math.random().toString(36).slice(2,9)),t:n.t,at:+n.at||0}))}catch(e){}return String(v).split(/\n*\u2500{6,}\n*/).map(x=>x.trim()).filter(Boolean).map((t,i)=>({id:"n"+i,t,at:0}))};
+const drawNotes=()=>{$("aNotes").innerHTML=NOTES.length?NOTES.map(n=>`<div class="n-item"><textarea data-nid="${esc(n.id)}" rows="5" maxlength="20000" aria-label="Ghi chú">${esc(n.t)}</textarea><div class="n-bar"><span>${n.at?"Sửa lần cuối "+esc(fmtT(n.at)):""}</span><span class="acts"><button type="button" class="del2" data-ndel="${esc(n.id)}">${NARM===n.id?"Bấm lần nữa để xoá":"Xoá"}</button></span></div></div>`).join(""):`<p class="a-msg">Chưa có ghi chú nào. Bấm “+ Thêm ghi chú” để viết.</p>`};
+const queueNote=()=>{NDIRTY=true;$("aNoteS").textContent="";clearTimeout(NT);NT=setTimeout(saveNote,1200)};
 const saveNote=async()=>{clearTimeout(NT);if(!NDIRTY)return;NDIRTY=false;$("aNoteS").textContent="Đang lưu…";
-  try{await api({action:"note",key:KEY,note:$("aNote").value});if(!NDIRTY)$("aNoteS").textContent="Đã lưu "+fmtT(Date.now())}catch(e){NDIRTY=true;$("aNoteS").textContent="Chưa lưu được, sẽ thử lại khi bạn gõ tiếp hoặc rời khung."}};
+  try{await api({action:"note",key:KEY,note:JSON.stringify(NOTES)});if(!NDIRTY)$("aNoteS").textContent="Đã lưu "+fmtT(Date.now())}catch(e){NDIRTY=true;$("aNoteS").textContent="Chưa lưu được, sẽ thử lại khi bạn gõ tiếp hoặc rời khung."}};
 const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
-  $("aNote").addEventListener("input",()=>{NDIRTY=true;$("aNoteS").textContent="";clearTimeout(NT);NT=setTimeout(saveNote,1200)});
-  $("aNote").addEventListener("blur",saveNote);addEventListener("pagehide",saveNote);
+  $("aNotes").addEventListener("input",e=>{const ta=e.target.closest("[data-nid]");if(!ta)return;const n=NOTES.find(x=>x.id===ta.dataset.nid);if(!n)return;n.t=ta.value;n.at=Date.now();queueNote()});
+  $("aNotes").addEventListener("focusout",saveNote);addEventListener("pagehide",saveNote);
+  $("aNotes").addEventListener("click",e=>{const b=e.target.closest("[data-ndel]");if(!b)return;const id=b.dataset.ndel;
+    if(NARM!==id){NARM=id;drawNotes();setTimeout(()=>{if(NARM===id){NARM=null;drawNotes()}},4000);return}
+    NARM=null;NOTES=NOTES.filter(x=>x.id!==id);drawNotes();NDIRTY=true;saveNote()});
+  $("aNoteAdd").addEventListener("click",()=>{const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:"",at:Date.now()};NOTES.unshift(n);drawNotes();const ta=document.querySelector(`[data-nid="${n.id}"]`);if(ta)ta.focus()});
   $("aLock").addEventListener("submit",e=>{e.preventDefault();KEY=$("aKey").value.trim();try{localStorage.setItem("adminKey",KEY)}catch(x){}load()});
   $("aReload").addEventListener("click",()=>load());
   $("aForm").addEventListener("submit",saveGuest);$("aCancel").addEventListener("click",resetForm);
@@ -595,15 +605,20 @@ const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
       $("aFormT").textContent="Sửa khách";$("aSave").textContent="Lưu";$("aCancel").hidden=false;$("aName").focus();return}
     if(el.dataset.del){if(armed!==id){armed=id;drawAdmin();setTimeout(()=>{if(armed===id){armed=null;drawAdmin()}},4000);return}
       armed=null;GU=GU.filter(x=>x.id!==id);drawAdmin();api({action:"delete",key:KEY,id}).then(()=>aMsg("Đã xoá "+g.name+"."),()=>{aMsg("Chưa xoá được.");load(true)})}});
-  $("aOut").addEventListener("change",e=>{const t=e.target;const id=t.dataset.sent||t.dataset.rsvp||t.dataset.tg;const g=GU.find(x=>x.id===id);if(!g)return;
+  $("aOut").addEventListener("change",e=>{const t=e.target;const id=t.dataset.sent||t.dataset.rsvp||t.dataset.tg||t.dataset.ppl||t.dataset.gev||t.dataset.gpp;const g=GU.find(x=>x.id===id);if(!g)return;
     if(t.dataset.sent){g.sentAt=t.checked?Date.now():null;drawAdmin();save(g);return}
-    if(t.dataset.rsvp){g.rsvp=t.value;save(g);return}
+    if(t.dataset.rsvp){g.rsvp=t.value;if(g.rsvp==="yes"&&!g.people)g.people=1;drawAdmin();save(g,"Đã ghi trả lời của "+g.name+".");return}
+    if(t.dataset.ppl){const v=Math.max(1,Math.min(20,Math.round(+t.value)||1));t.value=v;g.people=v;save(g,"Đã ghi "+v+" người cho "+g.name+".");return}
+    if(t.dataset.gev||t.dataset.gpp){const m=evMap(g),on=[...document.querySelectorAll(`input[data-gev="${CSS.escape(id)}"]:checked`)].map(x=>x.value);if(!on.length){t.checked=true;aMsg("Khách sẽ đến cần dự ít nhất một phần. Nếu không đến, chọn Không đến.");return}
+      if(t.dataset.gpp){const v=Math.max(1,Math.min(20,Math.round(+t.value)||1));t.value=v;m[t.dataset.k]=v}
+      const cnt=on.map(c=>[c,m[c]||pplOf(g,c)]);g.ev=cnt.map(([c,n])=>c+n).join("");g.people=Math.max(...cnt.map(x=>x[1]));
+      drawAdmin();save(g,t.dataset.gpp?"Đã ghi "+m[t.dataset.k]+" người dự "+FL[t.dataset.k]+" cho "+g.name+".":"Đã cập nhật phần dự của "+g.name+".");return}
     let f=[...document.querySelectorAll(`input[data-tg="${CSS.escape(id)}"]:checked`)].map(x=>x.value).join("");
     if(!f.replace("b","")){t.checked=true;aMsg("Mỗi khách cần được mời ít nhất một phần.");return}
     g.f=f;save(g,"Đã cập nhật phần mời của "+g.name+".")});
   $("aCopyAll").addEventListener("click",()=>{const rows=shown();copyTxt(rows.map(g=>[g.name,g.zalo,g.tags.join(", "),[...g.f].map(c=>FL[c]).join(", "),g.sentAt?"Đã gửi":"Chưa gửi",g.rsvp==="yes"?"Sẽ đến ("+(g.people||1)+")"+(evTxt(g)?" "+evTxt(g):""):g.rsvp==="no"?"Không đến":"Chưa trả lời",linkOf(g)].join("\t")).join("\n")).then(ok=>aMsg(ok?"Đã chép "+rows.length+" dòng.":"Trình duyệt không cho chép."))});
   resetForm();load();
-  poll=setInterval(()=>{if(!document.hidden&&!$("tool").hidden&&!editId)load(true)},30000)};
+  poll=setInterval(()=>{if(!document.hidden&&!$("tool").hidden&&!editId&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches("#aOut input[type=number]")))load(true)},30000)};
 /* guest reply */
 const rsvpKey=()=>"rsvp:"+(G.id||G.name||"");
 let RA="",REV=null,PHK=null;
