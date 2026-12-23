@@ -215,6 +215,7 @@ h1,h2,h3,h4,p{margin:0}
 .a-form{max-width:640px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .a-form fieldset{display:flex;flex-wrap:wrap;gap:0 22px}.a-form legend{width:100%}
 .a-form h2{font-size:26px;font-weight:600}
+.a-notes{max-width:none;margin-top:24px}.a-form textarea{width:100%;font:inherit;line-height:1.55;resize:vertical}.a-help{font-size:14px;opacity:.75;margin:6px 0 0;min-height:1.2em}
 fieldset{margin:18px 0 0;padding:0;border:0}
 legend{font-size:15px;font-weight:500}
 .ck{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:400;min-height:32px;cursor:pointer}
@@ -396,6 +397,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:15px}
       <div class="t-act"><button type="button" class="ghost" id="aCopyAll">Chép danh sách và link</button></div>
     </div>
   </div>
+  <div class="a-form a-notes"><h2 class="serif">Ghi chú</h2><label for="aNote">Viết gì cũng được, tự lưu vào Google Sheet (trang “Ghi chú”)</label><textarea id="aNote" rows="8" maxlength="45000"></textarea><p class="a-help" id="aNoteS" role="status"></p></div>
   <p class="a-note">Câu trả lời của khách tự cập nhật mỗi 30 giây. Dữ liệu nằm trong Google Sheet của bạn, mở Sheet là thấy toàn bộ.</p>
   </div>
 
@@ -548,7 +550,7 @@ const clean=d=>({id:String(d.id||""),name:String(d.name||"").slice(0,80),zalo:St
 const fmtT=ms=>{const d=new Date(ms);return d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})};
 const copyOld=t=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok};
 const copyTxt=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t)):Promise.resolve(copyOld(t)));
-const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);[["aSheet",j.sheet],["aScript",j.script]].forEach(([id,u])=>{const a=$(id);if(typeof u==="string"&&/^https:\/\/(docs|script)\.google\.com\//.test(u)){a.href=u;a.hidden=false}});$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
+const load=async quiet=>{if(!quiet)aMsg("Đang tải danh sách…");try{const j=await api({action:"list",key:KEY});GU=(j.rows||[]).map(clean);if(typeof j.note==="string"&&!NDIRTY&&document.activeElement!==$("aNote"))$("aNote").value=j.note;[["aSheet",j.sheet],["aScript",j.script]].forEach(([id,u])=>{const a=$(id);if(typeof u==="string"&&/^https:\/\/(docs|script)\.google\.com\//.test(u)){a.href=u;a.hidden=false}});$("aLock").hidden=true;$("aBody").hidden=false;if(!quiet)aMsg("");drawAdmin()}
   catch(e){if(e.message==="key"){$("aLock").hidden=false;$("aBody").hidden=true;aMsg(KEY?"Mã quản lý không đúng.":"")}else aMsg(e.message==="noapi"?"Chưa có link Apps Script trong API_URL.":"Không tải được danh sách. Kiểm tra mạng rồi bấm Tải lại.")}};
 const save=async(g,okMsg)=>{try{await api({action:"save",key:KEY,guest:{...g,tags:Array.isArray(g.tags)?g.tags.join(", "):g.tags||""}});if(okMsg)aMsg(okMsg);await load(true)}catch(e){aMsg("Chưa lưu được, thử lại sau ít phút.");await load(true)}};
 const drawAdmin=()=>{
@@ -572,7 +574,12 @@ const saveGuest=async e=>{e.preventDefault();const name=$("aName").value.trim();
   const old=editId?GU.find(g=>g.id===editId):null;$("aSave").disabled=true;
   await save({...(old||{}),id:editId||"",name,zalo:$("aZalo").value.trim(),f,tags:tagsOf($("aTags").value).join(", ")},editId?"Đã lưu.":"Đã thêm "+name+".");
   $("aSave").disabled=false;resetForm();$("aName").focus()};
+let NDIRTY=false,NT=0;
+const saveNote=async()=>{clearTimeout(NT);if(!NDIRTY)return;NDIRTY=false;$("aNoteS").textContent="Đang lưu…";
+  try{await api({action:"note",key:KEY,note:$("aNote").value});if(!NDIRTY)$("aNoteS").textContent="Đã lưu "+fmtT(Date.now())}catch(e){NDIRTY=true;$("aNoteS").textContent="Chưa lưu được, sẽ thử lại khi bạn gõ tiếp hoặc rời khung."}};
 const initAdmin=()=>{if(adminReady){load(true);return}adminReady=true;
+  $("aNote").addEventListener("input",()=>{NDIRTY=true;$("aNoteS").textContent="";clearTimeout(NT);NT=setTimeout(saveNote,1200)});
+  $("aNote").addEventListener("blur",saveNote);addEventListener("pagehide",saveNote);
   $("aLock").addEventListener("submit",e=>{e.preventDefault();KEY=$("aKey").value.trim();try{localStorage.setItem("adminKey",KEY)}catch(x){}load()});
   $("aReload").addEventListener("click",()=>load());
   $("aForm").addEventListener("submit",saveGuest);$("aCancel").addEventListener("click",resetForm);
